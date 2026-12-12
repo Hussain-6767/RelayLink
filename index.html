@@ -2,52 +2,75 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RelayLink — PC Host Console</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d12" />
+  <title>RelayLink — Walkie-Talkie &amp; Voicemail</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div id="app" class="app-shell">
-    <!-- Config Warning Banner (shown only if firebase-config.js still has placeholder values) -->
+    <!-- Optional Config Warning Banner -->
     <div id="config-warning" class="banner banner-warning hidden">
-      <span>Firebase configuration is incomplete. Check <code>web-host/firebase-config.js</code> and ensure your <code>apiKey</code> and <code>projectId</code> are set.</span>
+      <span>Firebase configuration is incomplete. Check your settings or local config.</span>
     </div>
 
     <!-- Global Toast / Sync Banner -->
-    <div id="toast-banner" class="banner banner-info hidden">
+    <div id="toast-banner" class="banner banner-info hidden" role="status" aria-live="polite">
       <span id="toast-text"></span>
       <button id="toast-dismiss" class="btn-ghost btn-sm" type="button">Dismiss</button>
     </div>
 
-    <!-- VIEW 0: PRIVATE FIREBASE CONFIG (shown only if firebase-config.js is omitted from GitHub) -->
+    <!-- VIEW 0: PRIVATE FIREBASE CONFIG -->
     <section id="view-config" class="centered-view hidden">
       <div class="card auth-card">
-        <div class="status-pill">
-          <span class="dot dot-amber"></span>
-          <span>PRIVATE BROWSER CONFIG</span>
+        <div class="brand-row">
+          <div class="brand-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 18v3M8 21h8M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v1a7 7 0 0 1-14 0v-1"/>
+            </svg>
+          </div>
+          <div class="status-pill">
+            <span class="dot dot-amber"></span>
+            <span>PRIVATE BROWSER SETUP</span>
+          </div>
         </div>
-        <h2>Connect Your Firebase Project</h2>
-        <p class="muted small">
-          No keys are stored in GitHub. Paste your Firebase Web Config JSON (or enter the fields below) to save it privately in this browser's local storage.
-        </p>
+
+        <div class="stack-xs">
+          <h1>Connect RelayLink</h1>
+          <p class="muted">
+            Paste your Firebase config once to store it privately in this browser—no keys are ever exposed in GitHub.
+          </p>
+        </div>
+
         <form id="config-form" class="config-form">
-          <label class="field-label" for="cfg-json">Quick Paste (optional JSON or Firebase snippet)</label>
-          <textarea id="cfg-json" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","databaseId":"..."}'></textarea>
+          <label class="field-label" for="cfg-json">Quick Paste (JSON or Firebase snippet)</label>
+          <textarea id="cfg-json" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","databaseId":"..."}'></textarea>
 
-          <label class="field-label" for="cfg-api-key">API Key</label>
-          <input id="cfg-api-key" type="text" placeholder="AIza..." required />
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="cfg-api-key">API Key</label>
+              <input id="cfg-api-key" type="text" placeholder="AIza..." required />
+            </div>
+            <div>
+              <label class="field-label" for="cfg-auth-domain">Auth Domain</label>
+              <input id="cfg-auth-domain" type="text" placeholder="project.firebaseapp.com" required />
+            </div>
+          </div>
 
-          <label class="field-label" for="cfg-auth-domain">Auth Domain</label>
-          <input id="cfg-auth-domain" type="text" placeholder="your-project.firebaseapp.com" required />
-
-          <label class="field-label" for="cfg-project-id">Project ID</label>
-          <input id="cfg-project-id" type="text" placeholder="your-project-id" required />
-
-          <label class="field-label" for="cfg-database-id">Firestore Database ID</label>
-          <input id="cfg-database-id" type="text" placeholder="(default) or ai-studio-android-..." required />
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="cfg-project-id">Project ID</label>
+              <input id="cfg-project-id" type="text" placeholder="your-project-id" required />
+            </div>
+            <div>
+              <label class="field-label" for="cfg-database-id">Firestore Database ID</label>
+              <input id="cfg-database-id" type="text" placeholder="(default) or ai-studio-..." required />
+            </div>
+          </div>
 
           <button id="btn-save-config" class="btn-primary btn-lg" type="submit">
             Save Privately &amp; Connect
@@ -59,30 +82,61 @@
     <!-- VIEW 1: AUTH SCREEN -->
     <section id="view-auth" class="centered-view hidden">
       <div class="card auth-card">
-        <div class="status-pill">
-          <span class="dot dot-emerald"></span>
-          <span>PC HOST CONSOLE</span>
+        <div class="brand-row">
+          <div class="brand-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5M19.1 4.9c3.9 3.9 3.9 10.3 0 14.2M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/>
+              <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+            </svg>
+          </div>
+          <div class="status-pill">
+            <span class="dot dot-emerald"></span>
+            <span>WEB &amp; MOBILE CONSOLE</span>
+          </div>
         </div>
-        <h1>RelayLink Host</h1>
-        <p class="muted">
-          Permanent two-way walkie-talkie, text relay, and voicemail inbox synced with your Android companion device.
-        </p>
+
+        <div class="stack-xs">
+          <h1>RelayLink</h1>
+          <p class="muted">
+            Two-way walkie-talkie, text relay, and voicemail inbox synced in real time across your phone and PC.
+          </p>
+        </div>
+
         <div class="feature-grid">
           <div class="feature-item">
-            <strong>Push-to-Talk &amp; Spacebar PTT</strong>
-            <span>Hold the amber deck or Spacebar to record and transmit voice notes.</span>
+            <div class="feature-icon amber-bg" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></svg>
+            </div>
+            <div>
+              <strong>Push-to-Talk · 30s / 60s Timer</strong>
+              <span>Hold to transmit, tap hands-free, or use Spacebar on desktop.</span>
+            </div>
           </div>
           <div class="feature-item">
-            <strong>Voicemail Inbox</strong>
-            <span>Unread indicators, playback progress bar, permanent Save, and Delete.</span>
+            <div class="feature-icon emerald-bg" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </div>
+            <div>
+              <strong>Direct Interrupt Audio</strong>
+              <span>Incoming voice notes cut in automatically when Live Interrupt is active.</span>
+            </div>
           </div>
           <div class="feature-item">
-            <strong>Offline Queue &amp; Direct Interrupt</strong>
-            <span>30s/60s reverse countdown voice memos stored in Firestore with instant interrupt playback.</span>
+            <div class="feature-icon slate-bg" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <div>
+              <strong>Voicemail Inbox &amp; Text Relay</strong>
+              <span>Play, scrub, save, delete, and catch up on offline messages seamlessly.</span>
+            </div>
           </div>
         </div>
-        <button id="btn-google-signin" class="btn-primary btn-lg" type="button">
-          Sign in with Google
+
+        <button id="btn-google-signin" class="btn-primary btn-lg btn-google" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/>
+          </svg>
+          <span>Sign in with Google</span>
         </button>
       </div>
     </section>
@@ -91,26 +145,27 @@
     <section id="view-pairing" class="centered-view hidden">
       <div class="pairing-container">
         <header class="topbar">
-          <div>
+          <div class="stack-xs">
             <h2>Link Your Devices</h2>
-            <p class="mono muted" id="pairing-device-label">ID: PC Host</p>
+            <p class="mono small muted" id="pairing-device-label">ID: PC Host</p>
           </div>
-          <button id="btn-pairing-signout" class="btn-outline" type="button">Sign Out</button>
+          <button id="btn-pairing-signout" class="btn-outline btn-sm" type="button">Sign Out</button>
         </header>
 
         <div class="pairing-grid">
           <!-- Create / Waiting Card -->
-          <div class="card">
-            <h3>Host a New Link</h3>
-            <p class="muted">Generate a 6-character code and enter it on your Android companion app.</p>
+          <div class="card pairing-card">
+            <div class="card-tag mono">HOST CHANNEL</div>
+            <h3>Create a New Link</h3>
+            <p class="muted small">Generate a 6-character code and enter it on your Android app or second browser.</p>
 
             <div id="waiting-code-box" class="waiting-box hidden">
               <div class="status-pill">
                 <span class="dot dot-amber pulse"></span>
-                <span>WAITING FOR ANDROID COMPANION</span>
+                <span>WAITING FOR PARTNER</span>
               </div>
               <div class="big-code mono" id="generated-code">------</div>
-              <div class="row gap-sm">
+              <div class="row gap-sm full-width">
                 <button id="btn-copy-code" class="btn-primary flex-1" type="button">Copy Code</button>
                 <button id="btn-reset-code" class="btn-outline" type="button">Reset</button>
               </div>
@@ -122,16 +177,18 @@
           </div>
 
           <!-- Join / Restore Card -->
-          <div class="card">
+          <div class="card pairing-card">
+            <div class="card-tag mono emerald-text">JOIN CHANNEL</div>
             <h3>Join with Code</h3>
-            <p class="muted">Enter the code shown on your Android device (or restore an existing channel code).</p>
+            <p class="muted small">Enter an active channel code shown on your other device to pair permanently.</p>
             <input
               id="input-join-code"
               class="code-input mono"
               type="text"
               maxlength="8"
-              placeholder="e.g. K7P4M9"
+              placeholder="K7P4M9"
               autocomplete="off"
+              autocapitalize="characters"
             />
             <button id="btn-join-code" class="btn-emerald btn-lg" type="button">
               Join with Code
@@ -142,7 +199,7 @@
     </section>
 
     <!-- VIEW 3: LIVE RELAY WORKSPACE -->
-    <section id="view-workspace" class="workspace hidden">
+    <section id="view-workspace" class="workspace hidden" data-mobile-view="chat">
       <!-- Top Telemetry Bar -->
       <header class="workspace-header">
         <div class="partner-info">
@@ -154,20 +211,31 @@
           <span id="partner-status-text" class="mono small muted">OFFLINE</span>
         </div>
 
-        <div class="row gap-sm align-center">
+        <div class="header-actions">
           <button id="btn-enable-notifications" class="btn-outline btn-sm" type="button">
             Enable Alerts
           </button>
-          <button id="btn-open-settings" class="btn-outline btn-sm" type="button">
+          <button id="btn-open-settings" class="btn-outline btn-sm" type="button" aria-label="Link Settings">
             Settings
           </button>
         </div>
       </header>
 
-      <!-- Main Split Columns (Chat + Voicemail Inbox) -->
+      <!-- Mobile Tab Switcher (hidden on wide desktop) -->
+      <nav class="mobile-tabs" aria-label="Workspace Sections">
+        <button id="mob-tab-chat" class="mobile-tab active" type="button" data-target="chat">
+          <span>Text Chat</span>
+        </button>
+        <button id="mob-tab-voicemail" class="mobile-tab" type="button" data-target="voicemail">
+          <span>Voicemail</span>
+          <span id="mob-unread-badge" class="badge hidden">0</span>
+        </button>
+      </nav>
+
+      <!-- Main Split Columns (Desktop) / Switched Tabs (Mobile) -->
       <main class="workspace-main">
         <!-- Left Column: Text Chat -->
-        <section class="panel chat-panel">
+        <section class="panel chat-panel" id="panel-chat">
           <div class="panel-header">
             <h3>Text Relay</h3>
             <span class="mono small muted">LIVE SYNC</span>
@@ -185,8 +253,8 @@
           </form>
         </section>
 
-        <!-- Right Column: iPhone-style Voicemail Inbox -->
-        <section class="panel voicemail-panel">
+        <!-- Right Column: Voicemail Inbox -->
+        <section class="panel voicemail-panel" id="panel-voicemail">
           <div class="panel-header">
             <div class="row gap-sm align-center">
               <h3>Voicemail Inbox</h3>
@@ -201,25 +269,29 @@
       <!-- Bottom Walkie-Talkie PTT Deck -->
       <footer class="ptt-deck">
         <div class="ptt-controls-row">
-          <div class="row gap-sm align-center">
-            <span class="mono small muted">TIMER:</span>
-            <button id="btn-dur-30" class="pill-btn mono" type="button">30s</button>
-            <button id="btn-dur-60" class="pill-btn mono active" type="button">60s</button>
+          <div class="timer-group">
+            <span class="mono small muted">TIMER</span>
+            <div class="segmented-pills">
+              <button id="btn-dur-30" class="pill-btn mono" type="button">30s</button>
+              <button id="btn-dur-60" class="pill-btn mono active" type="button">60s</button>
+            </div>
           </div>
           <button id="btn-direct-toggle" class="pill-btn mono active" type="button">
             DIRECT INTERRUPT: ON
           </button>
         </div>
+
         <div class="ptt-action-row">
           <button id="btn-ptt" class="ptt-button flex-1" type="button">
             <span id="ptt-indicator" class="ptt-dot hidden"></span>
             <span id="ptt-label">HOLD TO TALK (OR SPACEBAR) · 60s</span>
-            <span id="ptt-timer" class="mono hidden">01:00</span>
+            <span id="ptt-timer" class="mono tabular hidden">01:00</span>
           </button>
-          <button id="btn-ptt-tap" class="ptt-tap-btn mono" type="button" title="Hands-free record or interrupt and send immediately">
+          <button id="btn-ptt-tap" class="ptt-tap-btn mono" type="button" title="Tap for hands-free recording or immediate interrupt send">
             TAP REC
           </button>
         </div>
+
         <div id="ptt-countdown-track" class="countdown-track hidden">
           <div id="ptt-countdown-fill" class="countdown-fill"></div>
         </div>
@@ -235,18 +307,20 @@
         </div>
 
         <div class="backup-box">
-          <span class="mono small muted">PERMANENT CHANNEL BACKUP CODE</span>
+          <span class="mono small muted">PERMANENT CHANNEL CODE</span>
           <div class="row space-between align-center">
-            <strong id="settings-pair-code" class="mono amber">------</strong>
+            <strong id="settings-pair-code" class="mono amber code-preview">------</strong>
             <button id="btn-settings-copy" class="btn-outline btn-sm" type="button">Copy</button>
           </div>
           <span id="settings-device-id" class="mono small muted"></span>
         </div>
 
-        <label class="field-label" for="input-device-name">Host Device Label</label>
-        <div class="row gap-sm">
-          <input id="input-device-name" type="text" maxlength="60" class="flex-1" />
-          <button id="btn-save-device-name" class="btn-primary btn-sm" type="button">Save</button>
+        <div class="stack-xs">
+          <label class="field-label" for="input-device-name">This Device Label</label>
+          <div class="row gap-sm">
+            <input id="input-device-name" type="text" maxlength="60" class="flex-1" />
+            <button id="btn-save-device-name" class="btn-primary btn-sm" type="button">Save</button>
+          </div>
         </div>
 
         <hr class="divider" />
@@ -261,6 +335,39 @@
       </div>
     </div>
   </div>
+
+  <!-- Mobile Tab Switcher & Unread Badge Sync (pure UI behavior, keeps app.js unchanged) -->
+  <script>
+    (function () {
+      const workspace = document.getElementById("view-workspace");
+      const tabChat = document.getElementById("mob-tab-chat");
+      const tabVm = document.getElementById("mob-tab-voicemail");
+      const deskBadge = document.getElementById("unread-voicemail-badge");
+      const mobBadge = document.getElementById("mob-unread-badge");
+
+      function setMobileTab(target) {
+        workspace.setAttribute("data-mobile-view", target);
+        tabChat.classList.toggle("active", target === "chat");
+        tabVm.classList.toggle("active", target === "voicemail");
+      }
+
+      tabChat.addEventListener("click", () => setMobileTab("chat"));
+      tabVm.addEventListener("click", () => setMobileTab("voicemail"));
+
+      if (deskBadge && mobBadge) {
+        const syncBadge = () => {
+          mobBadge.textContent = deskBadge.textContent;
+          mobBadge.classList.toggle("hidden", deskBadge.classList.contains("hidden"));
+        };
+        syncBadge();
+        new MutationObserver(syncBadge).observe(deskBadge, {
+          attributes: true,
+          childList: true,
+          characterData: true
+        });
+      }
+    })();
+  </script>
 
   <script type="module" src="./app.js"></script>
 </body>
