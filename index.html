@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-wallpaper="classic" data-font="normal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>RelayLink — Private Group Chat &amp; Files</title>
+  <link rel="icon" type="image/x-icon" href="./favicon.ico" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./app-icon-192.png" />
+  <link rel="apple-touch-icon" href="./app-icon-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Optional Config Warning Banner -->
+    <div id="config-warning" class="banner banner-warning hidden">
+      <span>Firebase configuration is incomplete. Check your settings or local config.</span>
+    </div>
+
+    <!-- Global Toast / Sync Banner (errors & status only — silent on delete) -->
+    <div id="toast-banner" class="banner banner-info hidden" role="status" aria-live="polite">
+      <span id="toast-text"></span>
+      <button id="toast-dismiss" class="btn-ghost btn-sm" type="button">Dismiss</button>
+    </div>
+
+    <!-- VIEW 0: PRIVATE FIREBASE CONFIG -->
+    <section id="view-config" class="centered-view hidden">
+      <div class="card auth-card">
+        <div class="brand-row">
+          <img src="./app-icon-192.png" alt="RelayLink logo" class="brand-app-icon" />
+          <div class="status-pill">
+            <span class="dot dot-emerald"></span>
+            <span>PRIVATE BROWSER SETUP</span>
+          </div>
+        </div>
+
+        <div class="stack-xs">
+          <h1>Connect RelayLink</h1>
+          <p class="muted">
+            Paste your Firebase config once to store it privately in this browser—no keys are ever exposed in GitHub.
+          </p>
+        </div>
+
+        <form id="config-form" class="config-form">
+          <label class="field-label" for="cfg-json">Quick Paste (JSON or Firebase snippet)</label>
+          <textarea id="cfg-json" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","databaseId":"..."}'></textarea>
+
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="cfg-api-key">API Key</label>
+              <input id="cfg-api-key" type="text" placeholder="AIza..." required />
+            </div>
+            <div>
+              <label class="field-label" for="cfg-auth-domain">Auth Domain</label>
+              <input id="cfg-auth-domain" type="text" placeholder="project.firebaseapp.com" required />
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="cfg-project-id">Project ID</label>
+              <input id="cfg-project-id" type="text" placeholder="your-project-id" required />
+            </div>
+            <div>
+              <label class="field-label" for="cfg-database-id">Firestore Database ID</label>
+              <input id="cfg-database-id" type="text" placeholder="(default) or ai-studio-..." required />
+            </div>
+          </div>
+
+          <button id="btn-save-config" class="btn-primary btn-lg" type="submit">
+            Save Privately &amp; Connect
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- VIEW 1: GOOGLE AUTH SCREEN -->
+    <section id="view-auth" class="centered-view hidden">
+      <div class="card auth-card">
+        <div class="brand-row">
+          <img src="./app-icon-192.png" alt="RelayLink logo" class="brand-app-icon" />
+          <div class="status-pill">
+            <span class="dot dot-emerald"></span>
+            <span>CHAT · SEARCH · FILES</span>
+          </div>
+        </div>
+
+        <div class="stack-xs">
+          <h1>RelayLink</h1>
+          <p class="muted">
+            Sign in with Google to chat in private 4-digit code groups, react and reply in real time, search messages, share APKs/ISOs/any files, and run group polls.
+          </p>
+        </div>
+
+        <div class="feature-grid">
+          <div class="feature-item">
+            <div class="feature-icon emerald-bg" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div>
+              <strong>Private Nicknames &amp; 4-Digit Codes</strong>
+              <span>Give any group your own private nickname only you see. No phone numbers needed.</span>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon emerald-bg" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div>
+              <strong>Rich Messaging &amp; Any File</strong>
+              <span>Share APK, ISO, ZIP, PDF, photos, polls, reactions, replies, pins, and locations.</span>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-google-signin" class="btn-primary btn-lg btn-google" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/>
+          </svg>
+          <span>Sign in with Google</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 2: CREATE OR JOIN GROUP -->
+    <section id="view-pairing" class="centered-view hidden">
+      <div class="pairing-container">
+        <header class="topbar">
+          <div class="row gap-sm align-center">
+            <img src="./app-icon-192.png" alt="RelayLink logo" class="brand-app-icon sm" />
+            <div class="stack-xs">
+              <h2>Create or Join a Group</h2>
+              <p class="mono small muted" id="pairing-device-label">Signed in</p>
+            </div>
+          </div>
+          <div class="row gap-sm">
+            <button id="btn-pairing-theme" class="icon-btn" type="button" aria-label="Toggle Light/Dark Theme" title="Switch Theme">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" fill="#ffffff" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M12 3a9 9 0 0 0 0 18z" fill="#111827"/>
+              </svg>
+            </button>
+            <button id="btn-pairing-signout" class="btn-outline btn-sm" type="button">Sign Out</button>
+          </div>
+        </header>
+
+        <div class="pairing-grid">
+          <div class="card pairing-card">
+            <div class="card-tag mono">NEW GROUP</div>
+            <h3>Create a Group</h3>
+            <p class="muted small">Generate a unique 4-digit code. Share it so multiple people can join this private group chat.</p>
+            <div>
+              <label class="field-label" for="input-group-name">Group Name (optional)</label>
+              <input id="input-group-name" type="text" maxlength="60" placeholder="e.g. Family Chat" autocomplete="off" />
+            </div>
+            <button id="btn-create-code" class="btn-primary btn-lg" type="button">
+              Create Group (4-Digit Code)
+            </button>
+          </div>
+
+          <div class="card pairing-card">
+            <div class="card-tag mono emerald-text">JOIN GROUP</div>
+            <h3>Join with 4-Digit Code</h3>
+            <p class="muted small">No phone number needed. Enter any 4-digit group code to join and open that group's chat.</p>
+            <input id="input-join-code" class="code-input mono" type="text" maxlength="12" placeholder="4829" autocomplete="off" autocapitalize="characters" />
+            <button id="btn-join-code" class="btn-primary btn-lg" type="button">Join Group</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: WHATSAPP-STYLE UNIFIED GROUP CHAT WORKSPACE -->
+    <section id="view-workspace" class="workspace hidden">
+      <!-- Top Header: Left = Group Drawer Arrow; Right = Search, Notifications Bell, Half-Black/White Theme, Settings Gear -->
+      <header class="workspace-header">
+        <div class="header-left-minimal">
+          <button id="btn-toggle-groups" class="icon-btn arrow-toggle-btn" type="button" aria-label="Show Groups Sidebar" aria-expanded="false" title="Chats &amp; Groups (Ctrl+K)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="header-actions">
+          <!-- In-Chat Search & Filters -->
+          <button id="btn-toggle-search" class="icon-btn" type="button" aria-label="Search Messages" title="Search &amp; Filter (Ctrl+F)">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </button>
+
+          <!-- Notification Bell Icon with Unread Badge -->
+          <button id="btn-open-notifications" class="icon-btn notif-btn" type="button" aria-label="Notifications" title="Message Notifications">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span id="notif-badge" class="notif-badge hidden">0</span>
+          </button>
+
+          <!-- Half-Black / Half-White Theme Switch Icon -->
+          <button id="btn-toggle-theme" class="icon-btn" type="button" aria-label="Switch Black/White Theme" title="Switch White / Black Theme">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" fill="#ffffff" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M12 3a9 9 0 0 0 0 18z" fill="#111827"/>
+            </svg>
+          </button>
+
+          <!-- Settings Gear Icon Only -->
+          <button id="btn-open-settings" class="icon-btn" type="button" aria-label="Settings" title="Settings, Nickname &amp; Group Info">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Pinned Message Banner -->
+      <div id="pinned-message-bar" class="pinned-bar hidden">
+        <button id="btn-jump-pinned" class="pinned-bar-body" type="button">
+          <span class="pin-icon" aria-hidden="true">📌</span>
+          <div class="pinned-bar-text">
+            <strong id="pinned-sender">Pinned message</strong>
+            <span id="pinned-preview"></span>
+          </div>
+        </button>
+        <button id="btn-unpin-message" class="icon-btn icon-btn-sm" type="button" aria-label="Unpin message" title="Unpin">✕</button>
+      </div>
+
+      <!-- Collapsible In-Chat Search & Filter Strip -->
+      <div id="chat-search-bar" class="chat-search-bar hidden">
+        <div class="chat-search-inner">
+          <div class="row gap-sm align-center">
+            <input id="chat-search-input" type="search" placeholder="Search messages, files, senders..." autocomplete="off" class="flex-1" />
+            <span id="chat-search-count" class="mono small muted"></span>
+            <button id="btn-search-prev" class="icon-btn icon-btn-sm" type="button" aria-label="Previous match" title="Previous">↑</button>
+            <button id="btn-search-next" class="icon-btn icon-btn-sm" type="button" aria-label="Next match" title="Next">↓</button>
+            <button id="btn-close-search" class="btn-ghost btn-sm" type="button">Done</button>
+          </div>
+          <div class="filter-chips-row">
+            <button class="filter-chip active" data-filter="all" type="button">All</button>
+            <button class="filter-chip" data-filter="starred" type="button">★ Starred</button>
+            <button class="filter-chip" data-filter="image" type="button">📷 Photos</button>
+            <button class="filter-chip" data-filter="file" type="button">📦 Files</button>
+            <button class="filter-chip" data-filter="voice" type="button">🎤 Voice</button>
+            <button class="filter-chip" data-filter="poll" type="button">📊 Polls</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- File Upload Progress Bar -->
+      <div id="upload-progress-bar" class="upload-progress-wrap hidden">
+        <div class="row space-between align-center small">
+          <span id="upload-progress-label">Uploading file...</span>
+          <span id="upload-progress-pct" class="mono">0%</span>
+        </div>
+        <div class="upload-track"><div id="upload-progress-fill" class="upload-fill"></div></div>
+      </div>
+
+      <!-- Left-Side Slide-Over Group Drawer -->
+      <div id="group-drawer-backdrop" class="drawer-backdrop hidden"></div>
+      <aside id="group-drawer" class="group-drawer" aria-label="Your Groups" aria-hidden="true">
+        <div class="drawer-header">
+          <div class="row gap-sm align-center">
+            <h3>Chats</h3>
+            <span id="drawer-group-count" class="drawer-count mono">0</span>
+          </div>
+          <div class="row gap-sm align-center">
+            <button id="btn-taskbar-new-group" class="taskbar-new-btn" type="button">+ New</button>
+            <button id="btn-close-drawer" class="icon-btn icon-btn-sm" type="button" aria-label="Hide Groups Sidebar">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="drawer-search-wrap">
+          <input id="drawer-search-input" type="search" placeholder="Search name, nickname, or code..." autocomplete="off" />
+        </div>
+        <div class="drawer-tabs-row">
+          <button class="drawer-tab active" data-tab="chats" type="button">Chats</button>
+          <button class="drawer-tab" data-tab="files" type="button">Files</button>
+          <button class="drawer-tab" data-tab="starred" type="button">Starred</button>
+        </div>
+        <div id="group-taskbar-list" class="drawer-list"></div>
+      </aside>
+
+      <!-- Unified WhatsApp Chat Feed -->
+      <main class="workspace-main-single" id="chat-drop-zone">
+        <section class="panel chat-panel" id="panel-chat">
+          <div id="offline-status-banner" class="offline-status-pill hidden" role="status" aria-live="polite">
+            <span>Offline — messages will sync when reconnected</span>
+          </div>
+          <div id="disappearing-badge" class="disappearing-banner hidden">
+            <span>⏱ Disappearing messages active</span>
+          </div>
+          <div id="chat-list" class="scroll-area chat-list" role="log" aria-live="polite" aria-label="Chat messages"></div>
+
+          <!-- Drag & Drop ANY File Overlay -->
+          <div id="drop-overlay" class="drop-overlay hidden">
+            <div class="drop-overlay-card">
+              <span>Drop photo or ANY file (APK, ISO, ZIP, PDF...) to send</span>
+            </div>
+          </div>
+
+          <button id="btn-scroll-bottom" class="scroll-bottom-btn hidden" type="button" aria-label="Scroll to latest message" title="Latest messages">
+            <span id="scroll-bottom-badge" class="scroll-bottom-badge hidden">0</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+        </section>
+      </main>
+
+      <!-- Floating Reaction Popover -->
+      <div id="reaction-picker" class="reaction-picker hidden" role="menu">
+        <button type="button" data-emoji="👍">👍</button>
+        <button type="button" data-emoji="❤️">❤️</button>
+        <button type="button" data-emoji="😂">😂</button>
+        <button type="button" data-emoji="😮">😮</button>
+        <button type="button" data-emoji="😢">😢</button>
+        <button type="button" data-emoji="🙏">🙏</button>
+      </div>
+
+      <!-- Bottom WhatsApp Composer Deck -->
+      <footer class="composer-deck">
+        <!-- Typing Indicator Pill -->
+        <div id="typing-indicator-bar" class="typing-indicator-bar hidden">
+          <span class="typing-dots"><span></span><span></span><span></span></span>
+          <span id="typing-indicator-text"></span>
+        </div>
+
+        <!-- Quoted Reply or Editing Context Bar -->
+        <div id="composer-context-bar" class="composer-context-bar hidden">
+          <div class="context-accent"></div>
+          <div class="context-body">
+            <strong id="context-title" class="context-title"></strong>
+            <span id="context-preview" class="context-preview"></span>
+          </div>
+          <button id="btn-cancel-context" class="icon-btn icon-btn-sm" type="button" aria-label="Cancel">✕</button>
+        </div>
+
+        <!-- Pending Photo Attachment Preview -->
+        <div id="photo-preview-bar" class="photo-preview-bar hidden">
+          <img id="photo-preview-img" alt="Selected attachment preview" />
+          <div class="stack-xs flex-1">
+            <strong class="small">Ready to send photo</strong>
+            <span class="small muted">Type a caption below or press Send</span>
+          </div>
+          <button id="btn-cancel-photo" class="icon-btn icon-btn-sm" type="button" aria-label="Remove photo">✕</button>
+        </div>
+
+        <!-- Attach Menu Popover (Photo / Any File APK-ISO / Poll / Location) -->
+        <div id="attach-menu-popup" class="attach-menu-popup hidden">
+          <button id="btn-attach-photo" class="attach-item" type="button">
+            <span class="attach-icon photo-bg">📷</span>
+            <span>Photo</span>
+          </button>
+          <button id="btn-attach-any-file" class="attach-item" type="button">
+            <span class="attach-icon file-bg">📦</span>
+            <span>Any File (APK, ISO...)</span>
+          </button>
+          <button id="btn-open-poll-modal" class="attach-item" type="button">
+            <span class="attach-icon poll-bg">📊</span>
+            <span>Poll</span>
+          </button>
+          <button id="btn-share-location" class="attach-item" type="button">
+            <span class="attach-icon loc-bg">📍</span>
+            <span>Location</span>
+          </button>
+        </div>
+
+        <!-- Emoji Picker Popup -->
+        <div id="emoji-picker-popup" class="emoji-picker-popup hidden">
+          <div class="emoji-grid" id="emoji-grid"></div>
+        </div>
+
+        <div id="hold-hint-pill" class="hold-hint-pill hidden">Hold the mic icon to record a voice message</div>
+        <div id="chat-char-count" class="composer-char-count mono hidden" aria-live="polite"></div>
+
+        <div class="composer-row">
+          <form id="chat-form" class="chat-composer flex-1">
+            <!-- Emoji Button -->
+            <button id="btn-open-emoji" class="composer-icon-btn" type="button" aria-label="Insert emoji" title="Emoji">
+              <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                <line x1="9" y1="9" x2="9.01" y2="9"/>
+                <line x1="15" y1="9" x2="15.01" y2="9"/>
+              </svg>
+            </button>
+
+            <div id="rec-inline-bar" class="rec-inline-bar hidden">
+              <span class="ptt-dot"></span>
+              <span id="rec-elapsed-timer" class="mono tabular rec-timer">00:00</span>
+              <span class="rec-hint">Release mic to send</span>
+              <button id="btn-cancel-rec" class="btn-ghost btn-sm rec-cancel-btn" type="button">Cancel</button>
+            </div>
+
+            <textarea id="chat-input" rows="1" maxlength="2000" placeholder="Message" autocomplete="off" aria-label="Type a message"></textarea>
+
+            <!-- Hidden File Inputs -->
+            <input id="photo-file-input" type="file" accept="image/*" class="hidden" />
+            <input id="any-file-input" type="file" class="hidden" />
+
+            <!-- Attach Menu Button -->
+            <button id="btn-open-attach" class="composer-icon-btn" type="button" aria-label="Attach photo, file, poll, or location" title="Attach Photo, APK, ISO, Poll, Location">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+              </svg>
+            </button>
+
+            <button id="btn-send-text" class="send-circle-btn hidden" type="submit" aria-label="Send message" title="Send">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+              </svg>
+            </button>
+          </form>
+
+          <!-- Hold-to-Record Microphone Icon Button -->
+          <button id="btn-ptt-hold" class="mic-hold-btn" type="button" aria-label="Hold to record voice message" title="Hold to record voice message">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="22"/>
+            </svg>
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- CREATE POLL MODAL -->
+    <div id="poll-modal" class="modal-backdrop hidden">
+      <div class="card modal-card">
+        <div class="row space-between align-center">
+          <h3>Create Group Poll</h3>
+          <button id="btn-close-poll" class="btn-ghost btn-sm" type="button">Cancel</button>
+        </div>
+        <div class="stack-xs">
+          <label class="field-label" for="poll-question-input">Question</label>
+          <input id="poll-question-input" type="text" maxlength="200" placeholder="Ask a question..." autocomplete="off" />
+        </div>
+        <div id="poll-options-container" class="stack-xs"></div>
+        <button id="btn-add-poll-option" class="btn-outline btn-sm" type="button">+ Add Option</button>
+        <label class="row gap-sm align-center small">
+          <input id="poll-multiselect-check" type="checkbox" />
+          <span>Allow multiple answers</span>
+        </label>
+        <button id="btn-submit-poll" class="btn-primary full-width" type="button">Send Poll</button>
+      </div>
+    </div>
+
+    <!-- MESSAGE INFO MODAL -->
+    <div id="msg-info-modal" class="modal-backdrop hidden">
+      <div class="card modal-card">
+        <div class="row space-between align-center">
+          <h3>Message Info</h3>
+          <button id="btn-close-msg-info" class="btn-ghost btn-sm" type="button">Close</button>
+        </div>
+        <div id="msg-info-body" class="stack-xs small"></div>
+      </div>
+    </div>
+
+    <!-- FULLSCREEN PHOTO LIGHTBOX -->
+    <div id="lightbox-modal" class="lightbox-backdrop hidden">
+      <div class="lightbox-topbar">
+        <div class="stack-xs">
+          <strong id="lightbox-sender"></strong>
+          <span id="lightbox-time" class="small muted"></span>
+        </div>
+        <div class="row gap-sm">
+          <a id="lightbox-download" class="btn-outline btn-sm" download="relaylink-photo.jpg">Download</a>
+          <button id="btn-close-lightbox" class="btn-primary btn-sm" type="button">Close</button>
+        </div>
+      </div>
+      <div class="lightbox-stage">
+        <img id="lightbox-image" alt="Full size chat image" />
+        <p id="lightbox-caption" class="lightbox-caption hidden"></p>
+      </div>
+    </div>
+
+    <!-- FORWARD MESSAGE MODAL -->
+    <div id="forward-modal" class="modal-backdrop hidden">
+      <div class="card modal-card">
+        <div class="row space-between align-center">
+          <h3>Forward Message To...</h3>
+          <button id="btn-close-forward" class="btn-ghost btn-sm" type="button">Cancel</button>
+        </div>
+        <div id="forward-group-list" class="notifications-list"></div>
+      </div>
+    </div>
+
+    <!-- NOTIFICATIONS MODAL -->
+    <div id="notifications-modal" class="modal-backdrop hidden">
+      <div class="card modal-card">
+        <div class="row space-between align-center">
+          <div class="row gap-sm align-center">
+            <h3>Notifications</h3>
+            <span id="modal-notif-count" class="drawer-count mono">0</span>
+          </div>
+          <div class="row gap-sm">
+            <button id="btn-clear-notifications" class="btn-ghost btn-sm" type="button">Clear all</button>
+            <button id="btn-close-notifications" class="btn-ghost btn-sm" type="button">Close</button>
+          </div>
+        </div>
+        <div id="notifications-list" class="notifications-list"></div>
+      </div>
+    </div>
+
+    <!-- NEW / JOIN GROUP MODAL -->
+    <div id="new-group-modal" class="modal-backdrop hidden">
+      <div class="card modal-card">
+        <div class="row space-between align-center">
+          <h3>New or Join Group</h3>
+          <button id="btn-close-new-group" class="btn-ghost btn-sm" type="button">Close</button>
+        </div>
+
+        <div class="stack-xs">
+          <span class="mono small emerald-text">CREATE NEW GROUP (UNIQUE 4-DIGIT CODE)</span>
+          <input id="modal-group-name" type="text" maxlength="60" placeholder="Group name (optional, e.g. Weekend Trip)" autocomplete="off" />
+          <button id="btn-modal-create-group" class="btn-primary full-width" type="button">Create Group</button>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="stack-xs">
+          <span class="mono small emerald-text">OR JOIN GROUP WITH 4-DIGIT CODE</span>
+          <input id="modal-join-code" class="code-input mono" type="text" maxlength="12" placeholder="4829" autocomplete="off" autocapitalize="characters" />
+          <button id="btn-modal-join-group" class="btn-primary full-width" type="button">Join Group</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS, NICKNAME & GROUP INFO MODAL -->
+    <div id="settings-modal" class="modal-backdrop hidden">
+      <div class="card modal-card">
+        <div class="row space-between align-center">
+          <h3 id="settings-group-title">Settings</h3>
+          <button id="btn-close-settings" class="btn-ghost btn-sm" type="button">Close</button>
+        </div>
+
+        <!-- PRIVATE NICKNAME (ONLY FOR ME) -->
+        <div class="backup-box nickname-highlight-box">
+          <span class="mono small emerald-text">MY PRIVATE NICKNAME (ONLY YOU SEE THIS)</span>
+          <div class="row gap-sm">
+            <input id="input-local-nickname" type="text" maxlength="60" placeholder="e.g. Brother's Chat" class="flex-1" />
+            <button id="btn-save-local-nickname" class="btn-primary btn-sm" type="button">Save</button>
+            <button id="btn-clear-local-nickname" class="btn-outline btn-sm" type="button">Reset</button>
+          </div>
+          <span id="local-nickname-hint" class="small muted">Other members still see the real group name.</span>
+        </div>
+
+        <!-- Quick Local Group Toggles (Pin Chat & Mute Alerts) -->
+        <div class="row gap-sm">
+          <button id="btn-toggle-pin-chat" class="btn-outline flex-1 btn-sm" type="button">📌 Pin Chat</button>
+          <button id="btn-toggle-mute-chat" class="btn-outline flex-1 btn-sm" type="button">🔔 Mute Alerts</button>
+        </div>
+
+        <!-- Invite Code -->
+        <div class="backup-box">
+          <span class="mono small muted">4-DIGIT GROUP INVITE CODE</span>
+          <div class="row space-between align-center">
+            <strong id="settings-pair-code" class="mono emerald-text code-preview">----</strong>
+            <div class="row gap-sm">
+              <button id="btn-settings-copy" class="btn-outline btn-sm" type="button">Copy</button>
+            </div>
+          </div>
+          <span id="settings-device-id" class="mono small muted"></span>
+        </div>
+
+        <!-- Shared Group Name & Description -->
+        <div class="stack-xs">
+          <label class="field-label" for="input-settings-group-name">Shared Group Name (for everyone)</label>
+          <div class="row gap-sm">
+            <input id="input-settings-group-name" type="text" maxlength="60" class="flex-1" />
+            <button id="btn-save-group-name" class="btn-primary btn-sm" type="button">Rename</button>
+          </div>
+        </div>
+
+        <div class="stack-xs">
+          <label class="field-label" for="input-group-desc">Group Description</label>
+          <div class="row gap-sm">
+            <input id="input-group-desc" type="text" maxlength="300" placeholder="Add a group description..." class="flex-1" />
+            <button id="btn-save-group-desc" class="btn-outline btn-sm" type="button">Save</button>
+          </div>
+        </div>
+
+        <!-- Disappearing Messages -->
+        <div class="stack-xs">
+          <label class="field-label" for="select-disappearing">Disappearing Messages</label>
+          <select id="select-disappearing" class="select-input">
+            <option value="0">Off</option>
+            <option value="24">24 hours</option>
+            <option value="168">7 days</option>
+            <option value="720">30 days</option>
+          </select>
+        </div>
+
+        <!-- Group Members -->
+        <div class="backup-box">
+          <span class="mono small emerald-text">GROUP MEMBERS</span>
+          <div id="settings-members-list" class="stack-xs small"></div>
+        </div>
+
+        <!-- Profile Display Name & About Bio -->
+        <div class="stack-xs">
+          <label class="field-label" for="input-device-name">Your Display Name</label>
+          <div class="row gap-sm">
+            <input id="input-device-name" type="text" maxlength="60" class="flex-1" />
+            <button id="btn-save-device-name" class="btn-primary btn-sm" type="button">Save</button>
+          </div>
+        </div>
+
+        <div class="stack-xs">
+          <label class="field-label" for="input-about-status">Your About Status</label>
+          <div class="row gap-sm">
+            <input id="input-about-status" type="text" maxlength="80" placeholder="Available" class="flex-1" />
+            <button id="btn-save-about-status" class="btn-outline btn-sm" type="button">Save</button>
+          </div>
+        </div>
+
+        <!-- Appearance: Wallpaper & Font Size -->
+        <div class="stack-xs">
+          <span class="field-label">Chat Wallpaper</span>
+          <div class="wallpaper-row" id="wallpaper-picker">
+            <button type="button" class="wp-swatch active" data-wp="classic" title="Classic">Classic</button>
+            <button type="button" class="wp-swatch" data-wp="mint" title="Mint">Mint</button>
+            <button type="button" class="wp-swatch" data-wp="ocean" title="Ocean">Ocean</button>
+            <button type="button" class="wp-swatch" data-wp="sand" title="Sand">Sand</button>
+            <button type="button" class="wp-swatch" data-wp="lavender" title="Lavender">Lavender</button>
+            <button type="button" class="wp-swatch" data-wp="midnight" title="Midnight">Amoled</button>
+          </div>
+        </div>
+
+        <div class="row gap-sm align-center space-between">
+          <span class="field-label" style="margin:0;">Text Size</span>
+          <div class="row gap-sm">
+            <button type="button" class="btn-outline btn-sm font-btn" data-font="small">S</button>
+            <button type="button" class="btn-outline btn-sm font-btn active" data-font="normal">M</button>
+            <button type="button" class="btn-outline btn-sm font-btn" data-font="large">L</button>
+          </div>
+        </div>
+
+        <div class="stack-xs">
+          <label class="row gap-sm align-center small">
+            <input id="chk-sounds" type="checkbox" checked />
+            <span>Notification sounds</span>
+          </label>
+          <label class="row gap-sm align-center small">
+            <input id="chk-read-receipts" type="checkbox" checked />
+            <span>Send blue read receipts</span>
+          </label>
+        </div>
+
+        <div class="row gap-sm">
+          <button id="btn-enable-notifications" class="btn-outline flex-1 btn-sm" type="button">Enable Alerts</button>
+          <button id="btn-export-chat" class="btn-outline flex-1 btn-sm" type="button">Export Chat (.txt)</button>
+        </div>
+
+        <button id="btn-settings-new-group" class="btn-outline full-width" type="button">+ New / Join Group</button>
+
+        <hr class="divider" />
+
+        <div class="row gap-sm">
+          <button id="btn-unpair" class="btn-danger flex-1" type="button">Leave Group</button>
+          <button id="btn-settings-signout" class="btn-outline flex-1" type="button">Sign Out</button>
+        </div>
+        <button id="btn-reset-browser-config" class="btn-ghost btn-sm" type="button">Clear Saved Browser Config</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
